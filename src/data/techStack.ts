@@ -4,7 +4,8 @@ export type Category =
   | "Languages"
   | "Cloud"
   | "Testing"
-  | "DevOps";
+  | "DevOps"
+  | "AI Tools";
 
 export interface TechSkill {
   name: string;
@@ -27,11 +28,14 @@ export const techStack: TechSkill[] = [
   { name: "Oracle SQL", category: "Backend", level: "Intermediate", years: 2, color: "#C71A36" },
   { name: "Maven", category: "Backend", level: "Intermediate", years: 2, color: "#C71A36" },
   { name: "REST APIs", category: "Backend", level: "Intermediate", years: 2, color: "#C71A36" },
+  { name: "Supabase", category: "Backend", level: "Beginner", years: 1, color: "#C71A36" },
 
   // Frontend
   { name: "React", category: "Frontend", level: "Advanced", years: 2, color: "#3178C6" },
   { name: "Material UI", category: "Frontend", level: "Intermediate", years: 2, color: "#3178C6" },
   { name: "Vite", category: "Frontend", level: "Intermediate", years: 1, color: "#3178C6" },
+  { name: "Phaser 3", category: "Frontend", level: "Intermediate", years: 1, color: "#3178C6" },
+  { name: "PWAs", category: "Frontend", level: "Intermediate", years: 1, color: "#3178C6" },
 
   // Cloud
   { name: "AWS", category: "Cloud", level: "Intermediate", years: 1, color: "#ff8000" },
@@ -46,4 +50,11 @@ export const techStack: TechSkill[] = [
 
   // DevOps
   { name: "Git", category: "DevOps", level: "Advanced", years: 4, color: "#F05032" },
+  { name: "GitHub Actions", category: "DevOps", level: "Intermediate", years: 1, color: "#F05032" },
+
+  // AI Tools
+  { name: "Claude Code", category: "AI Tools", level: "Advanced", years: 1, color: "#d97757" },
+  { name: "Prompting", category: "AI Tools", level: "Intermediate", years: 1, color: "#d97757" },
+  { name: "AI-Assisted Dev", category: "AI Tools", level: "Advanced", years: 1, color: "#d97757" },
+  { name: "LLM APIs", category: "AI Tools", level: "Beginner", years: 1, color: "#d97757" },
 ];

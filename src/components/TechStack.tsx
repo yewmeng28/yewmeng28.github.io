@@ -29,15 +29,21 @@ export default function TechStack() {
     return [...techStack].sort(() => Math.random() - 0.5);
   }, []);
 
-  // Generate one random layout for this page load
-  const floatingSkills = useMemo(() => {
-    const layout = generateFloatingLayout(techStack.length);
+  // Generate one random layout per page load (and when the column count changes)
+  const { floatingSkills, floatingHeight } = useMemo(() => {
+    const { positions, height } = generateFloatingLayout(
+      techStack.length,
+      isMobile,
+    );
 
-    return shuffledTechStack.map((skill, index) => ({
-      ...skill,
-      ...layout[index],
-    }));
-  }, [shuffledTechStack]);
+    return {
+      floatingSkills: shuffledTechStack.map((skill, index) => ({
+        ...skill,
+        ...positions[index],
+      })),
+      floatingHeight: height,
+    };
+  }, [shuffledTechStack, isMobile]);
 
   // Group skills by category
   const groupedSkills = useMemo(() => {
@@ -91,7 +97,7 @@ export default function TechStack() {
       </ToggleButtonGroup>
 
       {viewMode === "floating" && (
-        <FloatingView skills={floatingSkills} isMobile={isMobile}/>
+        <FloatingView skills={floatingSkills} isMobile={isMobile} height={floatingHeight}/>
       )}
       {viewMode === "category" && (
         <CategoryView groupedSkills={groupedSkills} />
@@ -115,9 +121,11 @@ interface FloatingSkill extends TechSkill {
 function FloatingView({
   skills,
   isMobile,
+  height,
 }: {
   skills: FloatingSkill[];
   isMobile: boolean;
+  height: number;
 }) {
   return (
     <Box
@@ -125,7 +133,7 @@ function FloatingView({
         position: "relative",
         width: "100%",
         maxWidth: 1000,
-        height: 520,
+        height,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -141,7 +149,7 @@ function FloatingView({
           sx={{
             position: "absolute",
             left: `${skill.x}%`,
-            top: `${skill.y}%`,
+            top: skill.y + 40, // 40px leaves room for the caption
             transform: "translate(-50%, -50%)",
           }}
         >
