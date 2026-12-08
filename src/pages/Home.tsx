@@ -2,6 +2,7 @@ import { Box, Card, CardContent } from "@mui/material";
 import Introduction from "../components/Introduction.tsx";
 import Greeting from "../components/Greeting.tsx";
 import TechStack from "../components/TechStack.tsx";
+import ProjectCarousel from "../components/ProjectCarousel.tsx";
 
 export default function Home() {
 
@@ -32,6 +33,18 @@ export default function Home() {
           <CardContent>
             <Greeting/>
             <Introduction/>
+          </CardContent>
+        </Card>
+        <Card
+          sx={{
+            width: "100%",
+            borderRadius: 4,
+            p: 2,
+            bgcolor: "transparent",
+          }}
+        >
+          <CardContent>
+            <ProjectCarousel/>
           </CardContent>
         </Card>
         <Card
