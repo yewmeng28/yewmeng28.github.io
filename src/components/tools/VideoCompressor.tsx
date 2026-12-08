@@ -12,11 +12,15 @@ import {
 import CompressionResult from "./CompressionResult.tsx";
 import {
   ConversionCanceledError,
+  VIDEO_ACCEPT,
+  VIDEO_CONTAINERS,
   VIDEO_PRESETS,
   isVideoCompressionSupported,
+  isVideoFile,
   startVideoCompression,
   type VideoCompression,
   type VideoCompressionLevel,
+  type VideoContainer,
 } from "../../utils/compressVideo.ts";
 import { formatBytes } from "../../utils/formatBytes.ts";
 
@@ -57,6 +61,7 @@ export default function VideoCompressor() {
   const [originalUrl, setOriginalUrl] = useState("");
   const [level, setLevel] = useState<VideoCompressionLevel>("medium");
   const [maxHeight, setMaxHeight] = useState(720);
+  const [container, setContainer] = useState<VideoContainer>("mp4");
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
@@ -78,10 +83,10 @@ export default function VideoCompressor() {
     setResult(null);
     setError("");
     if (!selected) return;
-    if (!selected.type.startsWith("video/")) {
+    if (!isVideoFile(selected)) {
       setFile(null);
       setOriginalUrl("");
-      setError("Please choose a video file.");
+      setError("Please choose a video file (MP4, MOV, WebM, MKV, MPEG-TS, OGV or 3GP). AVI, WMV and FLV aren't supported.");
       return;
     }
     setFile(selected);
@@ -95,13 +100,13 @@ export default function VideoCompressor() {
     setProgress(0);
 
     try {
-      const job = await startVideoCompression(file, level, maxHeight, setProgress);
+      const job = await startVideoCompression(file, level, maxHeight, container, setProgress);
       jobRef.current = job;
       const blob = await job.result;
       setResult({
         blob,
         url: URL.createObjectURL(blob),
-        name: file.name.replace(/\.[^.]+$/, "") + "_compressed.mp4",
+        name: file.name.replace(/\.[^.]+$/, "") + `_compressed.${VIDEO_CONTAINERS[container].ext}`,
       });
     } catch (e) {
       if (!(e instanceof ConversionCanceledError)) {
@@ -129,7 +134,9 @@ export default function VideoCompressor() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Typography color="text.secondary">
         Shrink a video right in your browser using your device's video encoder.
-        Your file never leaves your device. The result is an MP4. Long or
+        Your file never leaves your device. Opens MP4, MOV, WebM, MKV, MPEG-TS, OGV and 3GP (not AVI, WMV or FLV, and
+        not codecs your browser can't decode, such as HEVC in some browsers).
+        Save as MP4, WebM, MOV or MKV. Long or
         high-resolution videos take a while and use a lot of memory, so keep
         this tab open and in the foreground.
       </Typography>
@@ -137,7 +144,7 @@ export default function VideoCompressor() {
       <input
         ref={inputRef}
         type="file"
-        accept="video/*"
+        accept={VIDEO_ACCEPT}
         hidden
         onChange={(e) => {
           handleFile(e.target.files?.[0]);
@@ -176,6 +183,20 @@ export default function VideoCompressor() {
           onChange={(e) => setLevel(e.target.value as VideoCompressionLevel)}
         >
           {Object.entries(VIDEO_PRESETS).map(([key, { label }]) => (
+            <MenuItem key={key} value={key}>
+              {label}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <TextField
+          select
+          label="Output format"
+          value={container}
+          disabled={busy}
+          onChange={(e) => setContainer(e.target.value as VideoContainer)}
+        >
+          {Object.entries(VIDEO_CONTAINERS).map(([key, { label }]) => (
             <MenuItem key={key} value={key}>
               {label}
             </MenuItem>

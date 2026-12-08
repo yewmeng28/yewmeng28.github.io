@@ -5,8 +5,11 @@ import {
   Conversion,
   ConversionCanceledError,
   Input,
+  MkvOutputFormat,
+  MovOutputFormat,
   Mp4OutputFormat,
   Output,
+  WebMOutputFormat,
   QUALITY_HIGH,
   QUALITY_LOW,
   QUALITY_MEDIUM,
@@ -25,6 +28,33 @@ export const VIDEO_PRESETS: Record<
   high: { label: "Maximum (smallest file)", quality: QUALITY_LOW },
 };
 
+export type VideoContainer = "mp4" | "webm" | "mov" | "mkv";
+
+export const VIDEO_CONTAINERS: Record<
+  VideoContainer,
+  { label: string; ext: string; mime: string; create: () => Mp4OutputFormat | WebMOutputFormat | MovOutputFormat | MkvOutputFormat }
+> = {
+  mp4: { label: "MP4 (H.264, plays everywhere)", ext: "mp4", mime: "video/mp4", create: () => new Mp4OutputFormat() },
+  webm: { label: "WebM (VP9, great for the web)", ext: "webm", mime: "video/webm", create: () => new WebMOutputFormat() },
+  mov: { label: "MOV (QuickTime)", ext: "mov", mime: "video/quicktime", create: () => new MovOutputFormat() },
+  mkv: { label: "MKV (Matroska)", ext: "mkv", mime: "video/x-matroska", create: () => new MkvOutputFormat() },
+};
+
+/**
+ * Input containers that can be opened (MP4, MOV, WebM, MKV, MPEG-TS, Ogg and
+ * others). AVI, WMV and FLV can't be read, and a file also fails if this
+ * browser can't decode its codec (commonly HEVC/H.265 or ProRes).
+ */
+export const VIDEO_INPUT_EXTENSIONS = [
+  "mp4", "m4v", "mov", "webm", "mkv", "ts", "mts", "m2ts", "ogv", "ogg", "3gp", "3g2",
+];
+export const VIDEO_ACCEPT = ["video/*", ...VIDEO_INPUT_EXTENSIONS.map((e) => `.${e}`)].join(",");
+
+export function isVideoFile(file: File): boolean {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return file.type.startsWith("video/") || VIDEO_INPUT_EXTENSIONS.includes(ext);
+}
+
 export { ConversionCanceledError };
 
 /** Whether this browser exposes the WebCodecs API the compressor relies on. */
@@ -39,14 +69,16 @@ export interface VideoCompression {
 
 /**
  * Re-encodes a video in the browser with WebCodecs (hardware accelerated where
- * available) and writes an MP4. The whole output is held in memory.
+ * available) and writes the chosen container. The whole output is held in memory.
  *
+ * @param container Output file type; the codecs are chosen to suit it.
  * @param maxHeight Downscale to at most this height in pixels; 0 keeps the original.
  */
 export async function startVideoCompression(
   file: File,
   level: VideoCompressionLevel,
   maxHeight: number,
+  container: VideoContainer,
   onProgress?: (progress: number) => void
 ): Promise<VideoCompression> {
   const input = new Input({
@@ -54,7 +86,7 @@ export async function startVideoCompression(
     formats: ALL_FORMATS,
   });
   const output = new Output({
-    format: new Mp4OutputFormat(),
+    format: VIDEO_CONTAINERS[container].create(),
     target: new BufferTarget(),
   });
 
@@ -84,7 +116,7 @@ export async function startVideoCompression(
     result: conversion.execute().then(() => {
       const buffer = output.target.buffer;
       if (!buffer) throw new Error("The compressed video was empty.");
-      return new Blob([buffer], { type: "video/mp4" });
+      return new Blob([buffer], { type: VIDEO_CONTAINERS[container].mime });
     }),
   };
 }

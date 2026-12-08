@@ -11,8 +11,11 @@ import {
 
 import CompressionResult from "./CompressionResult.tsx";
 import {
+  IMAGE_ACCEPT,
   IMAGE_FORMATS,
   compressImage,
+  getEncodableFormats,
+  isImageFile,
   type ImageFormat,
 } from "../../utils/compressImage.ts";
 import { formatBytes } from "../../utils/formatBytes.ts";
@@ -24,8 +27,6 @@ const MAX_DIMENSIONS = [
   { label: "Up to 1280 px", value: 1280 },
   { label: "Up to 800 px", value: 800 },
 ];
-
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 interface Result {
   blob: Blob;
@@ -67,7 +68,22 @@ export default function ImageCompressor() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
+  const [encodable, setEncodable] = useState<ImageFormat[]>([
+    "image/jpeg",
+    "image/webp",
+    "image/png",
+  ]);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Offer only the output formats this browser can really encode (e.g. AVIF in some).
+  useEffect(() => {
+    void getEncodableFormats().then((formats) => {
+      if (!formats.length) return;
+      setEncodable(formats);
+      // Fall back if the default isn't encodable here (e.g. older Safari has no WebP encoder).
+      setFormat((current) => (formats.includes(current) ? current : formats[0]));
+    });
+  }, []);
 
   // Release object URLs when they are replaced or the page unmounts.
   useEffect(() => () => URL.revokeObjectURL(originalUrl), [originalUrl]);
@@ -81,10 +97,10 @@ export default function ImageCompressor() {
     setResult(null);
     setError("");
     if (!selected) return;
-    if (!ACCEPTED_TYPES.includes(selected.type)) {
+    if (!isImageFile(selected)) {
       setFile(null);
       setOriginalUrl("");
-      setError("Please choose a JPEG, PNG or WebP image.");
+      setError("Please choose an image file (JPEG, PNG, WebP, GIF, BMP, AVIF, SVG, ICO, HEIC or TIFF).");
       return;
     }
     setFile(selected);
@@ -119,14 +135,16 @@ export default function ImageCompressor() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Typography color="text.secondary">
-        Shrink a JPEG, PNG or WebP right in your browser. Your file never leaves
-        your device. Animated images keep only their first frame.
+        Shrink an image right in your browser. Your file never leaves your
+        device. Opens JPEG, PNG, WebP, GIF, BMP, AVIF, SVG and ICO, plus HEIC
+        and TIFF in Safari. Animated images keep only their first frame. RAW
+        camera files and PSD aren't supported.
       </Typography>
 
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED_TYPES.join(",")}
+        accept={IMAGE_ACCEPT}
         hidden
         onChange={(e) => {
           handleFile(e.target.files?.[0]);
@@ -157,7 +175,7 @@ export default function ImageCompressor() {
           disabled={busy}
           onChange={(e) => setFormat(e.target.value as ImageFormat)}
         >
-          {Object.entries(IMAGE_FORMATS).map(([key, { label }]) => (
+          {encodable.map((key) => [key, IMAGE_FORMATS[key]] as const).map(([key, { label }]) => (
             <MenuItem key={key} value={key}>
               {label}
             </MenuItem>
